@@ -77,6 +77,10 @@ header{
 }
 .stat-pill b{color:var(--accent);font-weight:700}
 
+.btn.rand .ic{display:inline-block;font-size:14px;line-height:1;transition:color .15s}
+@keyframes rndspin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.btn.rand.spin .ic{animation:rndspin .5s cubic-bezier(.4,0,.2,1)}
+
 /* 主体 */
 main{display:flex;height:calc(100% - 64px)}
 .sidebar{
@@ -247,6 +251,7 @@ main{display:flex;height:calc(100% - 64px)}
   .top-actions .btn{height:36px}
   .top-actions .btn.icon{width:36px}
   .top-actions #studyBtn{display:none}
+  .top-actions #randomBtn{padding:0 11px;font-size:12.5px}
   .btn span.lbl{display:none}
 
   main{
@@ -345,6 +350,7 @@ main{display:flex;height:calc(100% - 64px)}
   </div>
   <div class="top-actions">
     <span class="stat-pill">共 <b id="totalCount">0</b> 词 · 已掌握 <b id="masteredCount">0</b></span>
+    <button id="randomBtn" class="btn rand" title="随机抽取一个单词 (R)"><span class="ic">↻</span> 随机</button>
     <button id="studyBtn" class="btn primary" title="进入复习模式">▶ <span class="lbl">复习</span></button>
     <button id="themeBtn" class="btn icon" title="切换深色/浅色">◐</button>
   </div>
@@ -594,7 +600,7 @@ main{display:flex;height:calc(100% - 64px)}
     const list = filtered();
     const pos = list.findIndex(x => x.w === state.current);
     if (dir === 'random') {
-      if (list.length) selectWord(list[Math.floor(Math.random() * list.length)].w, true);
+      randomPick(true);
     } else if (dir === 'prev' && pos > 0) selectWord(list[pos - 1].w, true);
     else if (dir === 'next' && pos < list.length - 1) selectWord(list[pos + 1].w, true);
     updateMobileBar();
@@ -614,6 +620,29 @@ main{display:flex;height:calc(100% - 64px)}
     updateMobileBar();
     if (gotoDetail && isMobile()) setView('detail');
     try { history.replaceState(null, '', '#' + encodeURIComponent(w)); } catch(e) {}
+  }
+
+  /* 随机抽词（顶部按钮 / 详情页随机 / 快捷键 R 共用） */
+  function spinRandomBtn(){
+    const b = $('randomBtn'); if (!b) return;
+    b.classList.remove('spin');
+    void b.offsetWidth;
+    b.classList.add('spin');
+    setTimeout(() => b.classList.remove('spin'), 520);
+  }
+  function randomPick(flash){
+    const list = filtered();
+    if (!list.length) return;
+    let pool = list;
+    if (list.length > 1 && state.current) {
+      const others = list.filter(d => d.w !== state.current);
+      if (others.length) pool = others;
+    }
+    const target = pool[Math.floor(Math.random() * pool.length)];
+    const idx = list.findIndex(x => x.w === target.w);
+    if (idx >= state.shown) { state.shown = idx + 150; renderList(false); }
+    selectWord(target.w, true, true);
+    if (flash) spinRandomBtn();
   }
 
   function toggleMaster(w){
@@ -668,6 +697,7 @@ main{display:flex;height:calc(100% - 64px)}
     const nav = e.target.closest('[data-nav]');
     if (nav && !nav.disabled) navStep(nav.dataset.nav);
   });
+  $('randomBtn').addEventListener('click', () => randomPick(true));
   $('mPrev').addEventListener('click', () => navStep('prev'));
   $('mNext').addEventListener('click', () => navStep('next'));
   $('mRandom').addEventListener('click', () => navStep('random'));
@@ -749,6 +779,8 @@ main{display:flex;height:calc(100% - 64px)}
       const list = filtered(); const pos = list.findIndex(x => x.w === state.current);
       const np = e.key === 'ArrowDown' ? Math.min(list.length - 1, pos + 1) : Math.max(0, pos - 1);
       if (list[np]) { e.preventDefault(); selectWord(list[np].w, true); }
+    } else if (e.key.toLowerCase() === 'r') {
+      e.preventDefault(); randomPick(true);
     } else if (e.key.toLowerCase() === 's' && state.current) {
       speak(state.current, 'en-US');
     } else if (e.key === 'f' && state.current) {
