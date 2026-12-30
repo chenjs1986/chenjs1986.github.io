@@ -1,8 +1,8 @@
-# chenjs1986.github.io
+# update
 
 
 
-Cd  E:\\chenjs1986.io
+cd /d E:\\chenjs1986.io\\chenjs1986.io
 
 git init
 
