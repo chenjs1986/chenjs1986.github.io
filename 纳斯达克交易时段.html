@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>纳斯达克交易时段 · 北京时间</title>
+<style>
+/* SECTION: base */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:#0b1220;color:#e8eef7;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  line-height:1.6;
+}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 48px}
+a{color:#6db3ff;text-decoration:none;word-break:break-all}
+a:hover{text-decoration:underline}
+h1{font-size:clamp(20px,4vw,28px);margin:0 0 4px}
+h2{font-size:18px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:4px;height:18px;border-radius:2px;background:#3b82f6;display:inline-block}
+.sub{color:#93a4bd;font-size:13px;margin:0}
+.card{background:#121a2b;border:1px solid #22304a;border-radius:14px;padding:18px;margin-top:16px;min-width:0}
+/* SECTION: header-clocks */
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
+.clocks{display:flex;gap:12px;flex-wrap:wrap}
+.clock{background:#121a2b;border:1px solid #22304a;border-radius:12px;padding:10px 16px;min-width:150px}
+.clock .lab{font-size:12px;color:#93a4bd}
+.clock .t{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.clock .d{font-size:12px;color:#93a4bd}
+.clock.bj .t{color:#7dd3fc}
+.badge-dst{display:inline-block;margin-top:6px;font-size:12px;padding:2px 10px;border-radius:999px;background:#1d2a44;color:#a5c4f3;border:1px solid #2c4066}
+/* SECTION: status */
+.status-grid{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.status-badge{font-size:22px;font-weight:800;padding:10px 22px;border-radius:12px;color:#08101f;min-width:130px;text-align:center}
+.status-info{flex:1;min-width:220px}
+.countdown{font-size:clamp(22px,5vw,32px);font-weight:800;font-variant-numeric:tabular-nums}
+.count-lab{font-size:13px;color:#93a4bd}
+.target-line{font-size:13px;color:#b9c7dd;margin-top:2px}
+.progress{height:8px;background:#1c2740;border-radius:99px;margin-top:14px;overflow:hidden}
+.progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#34d399);border-radius:99px;transition:width 1s linear}
+.note{font-size:13px;color:#93a4bd;margin-top:10px}
+.alert{margin-top:16px;background:#2a1f10;border:1px solid #7c5a1e;color:#f5d9a8;border-radius:12px;padding:12px 14px;font-size:14px}
+.alert:empty{display:none}
+/* SECTION: timeline */
+.tl-toggle{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tl-toggle button{font-size:16px;padding:8px 18px;min-height:44px;border-radius:10px;border:1px solid #2c4066;background:#16213a;color:#c9d8ef;cursor:pointer}
+.tl-toggle button.on{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:700}
+.tl-hint{font-size:12px;color:#93a4bd;margin-left:auto;align-self:center}
+.tl-box{position:relative;padding-top:6px}
+.tl-bar{display:flex;height:44px;border-radius:10px;overflow:hidden;border:1px solid #22304a}
+.tl-seg{min-width:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#08101f;font-weight:700;overflow:hidden;white-space:nowrap}
+.tl-marker{position:absolute;top:0;bottom:18px;width:2px;background:#ff5d73;pointer-events:none}
+.tl-marker::before{content:"";position:absolute;top:-2px;left:-4px;border:5px solid transparent;border-top-color:#ff5d73}
+.tl-scale{display:flex;justify-content:space-between;font-size:11px;color:#7787a1;margin-top:4px;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:12px;font-size:12px;color:#b9c7dd}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+/* SECTION: table */
+.tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:13.5px}
+th,td{padding:10px 10px;text-align:left;border-bottom:1px solid #1d2a44;vertical-align:top}
+th{color:#93a4bd;font-weight:600;font-size:12.5px;background:#0f1728}
+td .tm{font-variant-numeric:tabular-nums;font-weight:700}
+tr.hl td{background:#182a4a}
+tr.hl td:first-child{box-shadow:inset 3px 0 0 #38bdf8}
+.sess-tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;color:#08101f}
+/* SECTION: info */
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.mini{background:#0f1728;border:1px solid #1d2a44;border-radius:12px;padding:14px;min-width:0}
+.mini h3{margin:0 0 8px;font-size:14.5px;color:#c9d8ef}
+.mini ul{margin:0;padding-left:18px;font-size:13px;color:#b9c7dd}
+.mini li{margin:4px 0}
+.mini p{margin:4px 0;font-size:13px;color:#b9c7dd}
+.src{font-size:12px;color:#7787a1;margin-top:18px}
+.src li{margin:3px 0}
+.foot{font-size:12px;color:#7787a1;margin-top:14px}
+@media (max-width:560px){
+  .clock{flex:1}
+  .status-badge{width:100%}
+  .tl-seg{font-size:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- SECTION: header -->
+  <div class="head">
+    <div>
+      <h1>纳斯达克交易时段</h1>
+      <p class="sub">以北京时间查看 · 已纳入 2026年12月6日 起生效的「23×5」交易机制</p>
+      <span class="badge-dst" id="dstBadge">检测中…</span>
+    </div>
+    <div class="clocks">
+      <div class="clock bj">
+        <div class="lab">北京时间</div>
+        <div class="t" id="bjTime">--:--:--</div>
+        <div class="d" id="bjDate">—</div>
+      </div>
+      <div class="clock">
+        <div class="lab">美东时间（纽约）</div>
+        <div class="t" id="etTime">--:--:--</div>
+        <div class="d" id="etDate">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION: alert -->
+  <div class="alert" id="alertBox"></div>
+
+  <!-- SECTION: status -->
+  <div class="card">
+    <h2>当前市场状态</h2>
+    <div class="status-grid">
+      <div class="status-badge" id="statusBadge">…</div>
+      <div class="status-info">
+        <div class="count-lab" id="countLab">正在计算…</div>
+        <div class="countdown" id="countdown">--:--:--</div>
+        <div class="target-line" id="targetLine"></div>
+      </div>
+    </div>
+    <div class="progress"><i id="progBar"></i></div>
+    <div class="note" id="statusNote"></div>
+  </div>
+
+  <!-- SECTION: timeline -->
+  <div class="card">
+    <h2>一天 24 小时时段图（北京时间）</h2>
+    <div class="tl-toggle">
+      <button id="btnWinter" type="button">冬令时</button>
+      <button id="btnSummer" type="button">夏令时</button>
+      <span class="tl-hint" id="tlHint"></span>
+    </div>
+    <div class="tl-box">
+      <div class="tl-bar" id="tlBar"></div>
+      <div class="tl-marker" id="tlMarker"></div>
+      <div class="tl-scale">
+        <span>00:00</span><span>04:00</span><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>24:00</span>
+      </div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="note">红色竖线为当前北京时间位置。凌晨 0 点至收盘的常规时段是前一晚开盘的延续；周末与节假日不适用本图。纳斯达克隔夜时段比其余交易所提前 5 分钟结束（美东 03:55）。</div>
+  </div>
+
+  <!-- SECTION: session-table -->
+  <div class="card">
+    <h2>时段明细对照表</h2>
+    <div class="tbl-scroll">
+      <table id="tblWinter">
+        <thead><tr><th>时段</th><th>美东时间</th><th>北京时间（冬令时·时差13小时）</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr data-sess="overnight"><td><span class="sess-tag" style="background:#60a5fa">隔夜（夜盘）</span></td><td class="tm">周日–周四 21:00–次日03:55</td><td class="tm">周一–周五 10:00–16:55</td><td>2026年12月6日新增的交易所夜盘；以限价单为主，流动性较低</td></tr>
+          <tr data-sess="pre"><td><span class="sess-tag" style="background:#fbbf24">盘前</span></td><td class="tm">周一–周五 04:00–09:30</td><td class="tm">周一–周五 17:00–22:30</td><td>消化隔夜消息与财报，价差偏宽，建议限价单</td></tr>
+          <tr data-sess="regular"><td><span class="sess-tag" style="background:#34d399">常规交易</span></td><td class="tm">周一–周五 09:30–16:00</td><td class="tm">周一–周五 22:30–次日05:00</td><td>主力时段，流动性最充足，中午不休市</td></tr>
+          <tr data-sess="after"><td><span class="sess-tag" style="background:#c084fc">盘后</span></td><td class="tm">周一–周五 16:00–20:00</td><td class="tm">周二–周六 05:00–09:00</td><td>财报密集披露窗口，波动可能剧烈</td></tr>
+          <tr data-sess="maintenance"><td><span class="sess-tag" style="background:#94a3b8">例行休市</span></td><td class="tm">周一–周四 20:00–21:00</td><td class="tm">周二–周五 09:00–10:00</td><td>每日 1 小时系统维护、清算与公司行为处理</td></tr>
+          <tr data-sess="weekend"><td><span class="sess-tag" style="background:#64748b;color:#e8eef7">周末休市</span></td><td class="tm">周五 20:00–周日 21:00</td><td class="tm">周六 09:00–周一 10:00</td><td>交易周为美东周日 21:00 至周五 20:00</td></tr>
+        </tbody>
+      </table>
+      <table id="tblSummer" hidden>
+        <thead><tr><th>时段</th><th>美东时间</th><th>北京时间（夏令时·时差12小时）</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr data-sess="overnight"><td><span class="sess-tag" style="background:#60a5fa">隔夜（夜盘）</span></td><td class="tm">周日–周四 21:00–次日03:55</td><td class="tm">周一–周五 09:00–15:55</td><td>2026年12月6日新增的交易所夜盘；以限价单为主，流动性较低</td></tr>
+          <tr data-sess="pre"><td><span class="sess-tag" style="background:#fbbf24">盘前</span></td><td class="tm">周一–周五 04:00–09:30</td><td class="tm">周一–周五 16:00–21:30</td><td>消化隔夜消息与财报，价差偏宽，建议限价单</td></tr>
+          <tr data-sess="regular"><td><span class="sess-tag" style="background:#34d399">常规交易</span></td><td class="tm">周一–周五 09:30–16:00</td><td class="tm">周一–周五 21:30–次日04:00</td><td>主力时段，流动性最充足，中午不休市</td></tr>
+          <tr data-sess="after"><td><span class="sess-tag" style="background:#c084fc">盘后</span></td><td class="tm">周一–周五 16:00–20:00</td><td class="tm">周二–周六 04:00–08:00</td><td>财报密集披露窗口，波动可能剧烈</td></tr>
+          <tr data-sess="maintenance"><td><span class="sess-tag" style="background:#94a3b8">例行休市</span></td><td class="tm">周一–周四 20:00–21:00</td><td class="tm">周二–周五 08:00–09:00</td><td>每日 1 小时系统维护、清算与公司行为处理</td></tr>
+          <tr data-sess="weekend"><td><span class="sess-tag" style="background:#64748b;color:#e8eef7">周末休市</span></td><td class="tm">周五 20:00–周日 21:00</td><td class="tm">周六 08:00–周一 09:00</td><td>交易周为美东周日 21:00 至周五 20:00</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note">高亮行为当前所处时段。隔夜时段仅周日至周四晚间开放（周五晚无夜盘）；21:00 至午夜的成交计入次日交易日。各券商实际开放的时段与标的可能不同，以券商公告为准。</div>
+  </div>
+
+  <!-- SECTION: info -->
+  <div class="card">
+    <h2>关键规则说明</h2>
+    <div class="info-grid">
+      <div class="mini">
+        <h3>「23×5」新交易机制</h3>
+        <ul>
+          <li>自美东 2026年12月6日（周日）21:00、北京时间 12月7日 10:00 起，纳斯达克等五家交易所实行每周 5 天、每天 23 小时交易。</li>
+          <li>原盘前、常规、盘后时段不变，新增美东 21:00–次日 04:00 隔夜时段（纳斯达克至 03:55）。</li>
+          <li>每日仅保留美东 20:00–21:00 一小时维护窗口。</li>
+          <li>夜盘以限价单为主，流动性明显低于常规时段，买卖价差更宽。</li>
+        </ul>
+      </div>
+      <div class="mini">
+        <h3>夏令时 / 冬令时切换</h3>
+        <ul>
+          <li>夏令时：3月第二个周日 → 11月第一个周日，美东与北京时差 12 小时。</li>
+          <li>冬令时：11月第一个周日 → 次年3月第二个周日，时差 13 小时。</li>
+          <li>2026年：3月8日入夏令时，11月1日入冬令时（当前为冬令时）。</li>
+          <li>2027年：3月14日入夏令时，11月7日入冬令时。</li>
+        </ul>
+      </div>
+      <div class="mini">
+        <h3>近期休市与提前收盘（美东日期）</h3>
+        <ul>
+          <li>12月24日（周四）平安夜：常规时段提前至美东 13:00 收盘，即北京时间 12月25日 02:00。</li>
+          <li>12月25日（周五）圣诞节：全天休市。</li>
+          <li>美股元旦、马丁·路德·金纪念日、总统日、耶稣受难日、阵亡将士纪念日、独立日、劳工节、感恩节、圣诞节等法定假日休市；感恩节翌日等半日市安排以交易所公告为准。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="src">
+      资料参考（时段规则以交易所及券商正式公告为准）：
+      <ul>
+        <li><a href="https://www.21jingji.com/article/20261207/herald/c826e45e1252bb671e292a7fd7e62c48.html" target="_blank" rel="noopener">21经济网：今天10点起，部分美股迎来新交易时段（2026-12-07）</a></li>
+        <li><a href="https://finance.eastmoney.com/a/202612043948073410.html" target="_blank" rel="noopener">东方财富网：12月6日起纳斯达克开启23小时交易（2026-12-04）</a></li>
+        <li><a href="https://invest-nav.com/tutorials/us-basics/text/us-stock-trading-hours/" target="_blank" rel="noopener">投资导航：美股交易时间与开盘时间表 2026–2027（2026-11-09）</a></li>
+        <li><a href="https://www.21jingji.com/article/20261101/herald/9507ee45c6c67fbe6571a76d0337743c.html" target="_blank" rel="noopener">21经济网：美股进入冬令时，22:30 开盘（2026-11-01）</a></li>
+      </ul>
+    </div>
+    <div class="foot">本页时间由浏览器本地时钟按 IANA 时区（Asia/Shanghai / America/New_York）实时换算，自动处理夏冬令时；页面不获取实时行情，交易状态为按规则推算，仅供参考。</div>
+  </div>
+
+</div>
+
+<script>
+/* SECTION: tz-utils */
+"use strict";
+var WD = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
+var WD_CN = ["周日","周一","周二","周三","周四","周五","周六"];
+var fmtCache = {};
+function getFmt(tz){
+  if(!fmtCache[tz]){
+    fmtCache[tz] = new Intl.DateTimeFormat("en-US",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23",weekday:"short"});
+  }
+  return fmtCache[tz];
+}
+function partsIn(tz,ts){
+  var o={};
+  getFmt(tz).formatToParts(new Date(ts)).forEach(function(p){ if(p.type!=="literal") o[p.type]=p.value; });
+  return {y:+o.year,mo:+o.month,d:+o.day,h:+o.hour,mi:+o.minute,s:+o.second,dow:WD[o.weekday],mins:(+o.hour)*60+(+o.minute)};
+}
+function pad(n){ return (n<10?"0":"")+n; }
+function dkey(p){ return p.y+"-"+pad(p.mo)+"-"+pad(p.d); }
+/* 将某时区的墙钟时间转换为真实时间戳（迭代校正，自动兼容夏冬令时） */
+function wallToTs(tz,y,mo,d,h,mi){
+  var target=Date.UTC(y,mo-1,d,h,mi);
+  var ts=target;
+  for(var i=0;i<3;i++){
+    var p=partsIn(tz,ts);
+    var asUTC=Date.UTC(p.y,p.mo-1,p.d,p.h,p.mi);
+    ts+=target-asUTC;
+  }
+  return ts;
+}
+function shiftDate(p,days){
+  var u=new Date(Date.UTC(p.y,p.mo-1,p.d+days));
+  return {y:u.getUTCFullYear(),mo:u.getUTCMonth()+1,d:u.getUTCDate(),dow:u.getUTCDay()};
+}
+function etOffsetMin(ts){
+  var p=partsIn("America/New_York",ts);
+  return Math.round((Date.UTC(p.y,p.mo-1,p.d,p.h,p.mi,p.s)-ts)/60000);
+}
+function fmtTs(ts,tz){
+  var p=partsIn(tz,ts);
+  return pad(p.mo)+"-"+pad(p.d)+" "+pad(p.h)+":"+pad(p.mi);
+}
+
+/* SECTION: session-rules */
+/* 特殊日期（美东日期）：来源于交易所休市安排报道，其余年份以公告为准 */
+var CLOSED={"2026-11-26":"感恩节","2026-12-25":"圣诞节","2027-01-01":"元旦"};
+var HALF={"2026-11-27":"感恩节翌日","2026-12-24":"平安夜"};
+var COLORS={overnight:"#60a5fa",pre:"#fbbf24",regular:"#34d399",after:"#c084fc",maintenance:"#94a3b8",gap:"#475569",weekend:"#64748b",holiday:"#f87171",early:"#f59e0b"};
+var NAMES={overnight:"隔夜交易中",pre:"盘前交易中",regular:"常规交易中",after:"盘后交易中",maintenance:"例行休市",gap:"时段切换",weekend:"周末休市",holiday:"节假日休市",early:"已提前收盘"};
+
+function mkSess(key,startP,startH,startMi,endP,endH,endMi,endLabel,note){
+  return {key:key,label:NAMES[key],color:COLORS[key],
+    startTs:wallToTs("America/New_York",startP.y,startP.mo,startP.d,startH,startMi),
+    endTs:wallToTs("America/New_York",endP.y,endP.mo,endP.d,endH,endMi),
+    endLabel:endLabel,note:note||""};
+}
+/* 找下一次开市（隔夜 21:00 或盘前 04:00，美东） */
+function nextOpen(now){
+  var p0=partsIn("America/New_York",now);
+  for(var k=0;k<12;k++){
+    var day=shiftDate(p0,k);
+    var key=day.y+"-"+pad(day.mo)+"-"+pad(day.d);
+    if(day.dow===0||day.dow===6||CLOSED[key]) continue;
+    var prev=shiftDate(day,-1);
+    if(prev.dow>=0&&prev.dow<=4){ /* 周日至周四晚有隔夜时段 */
+      var t1=wallToTs("America/New_York",prev.y,prev.mo,prev.d,21,0);
+      if(t1>now) return {ts:t1,label:"隔夜时段开始（夜盘开盘）"};
+    }
+    var t2=wallToTs("America/New_York",day.y,day.mo,day.d,4,0);
+    if(t2>now) return {ts:t2,label:"盘前时段开始"};
+  }
+  return null;
+}
+function getSession(now){
+  var p=partsIn("America/New_York",now);
+  var m=p.mins+p.s/60;
+  var today=shiftDate(p,0),tom=shiftDate(p,1),prev=shiftDate(p,-1);
+  var key=dkey(p),tomKey=tom.y+"-"+pad(tom.mo)+"-"+pad(tom.d);
+  var s;
+  function weekendOrHoliday(label,note){
+    var no=nextOpen(now);
+    var fri=shiftDate(p,p.dow===6?-1:(p.dow===0?-2:0));
+    return {key:"weekend",label:label,color:COLORS.weekend,
+      startTs:wallToTs("America/New_York",fri.y,fri.mo,fri.d,20,0),
+      endTs:no?no.ts:now,endLabel:no?no.label:"下次开市",note:note};
+  }
+  if(p.dow===6) return weekendOrHoliday("周末休市","交易周为美东周日 21:00 至周五 20:00。");
+  if(p.dow===0&&m<1260) return weekendOrHoliday("周末休市","今晚美东 21:00（北京时间明早）隔夜时段开启新一周交易。");
+  if(p.dow===5&&m>=1200) return weekendOrHoliday("周末休市","本周交易已于美东周五 20:00 结束。");
+  if(m>=1260){ /* 21:00 之后：隔夜时段，成交计入次日 */
+    if(CLOSED[tomKey]) return weekendOrHoliday("休市（"+CLOSED[tomKey]+"）","次日为"+CLOSED[tomKey]+"休市日，今晚无隔夜时段。");
+    return mkSess("overnight",today,21,0,tom,3,55,"隔夜收盘（美东 03:55）","隔夜时段成交计入次日交易日；以限价单为主，流动性较低。");
+  }
+  if(CLOSED[key]) return weekendOrHoliday("节假日休市（"+CLOSED[key]+"）","今日美股全天休市。");
+  if(m<235) return mkSess("overnight",prev,21,0,today,3,55,"隔夜收盘（美东 03:55）","纳斯达克隔夜时段比其余交易所提前 5 分钟结束。");
+  if(m<240) return mkSess("gap",today,3,55,today,4,0,"盘前开始","隔夜与盘前之间的 5 分钟衔接窗口。");
+  if(m<570) return mkSess("pre",today,4,0,today,9,30,"常规开盘","盘前流动性偏低、价差偏宽，建议使用限价单。");
+  var half=HALF[key];
+  var regEndH=half?13:16, regEndMi=0;
+  if(m<regEndH*60+regEndMi){
+    s=mkSess("regular",today,9,30,today,regEndH,regEndMi,half?"提前收盘（半日市）":"常规收盘","常规时段流动性最充足，中午不休市。");
+    if(half) s.note="今日为"+half+"半日市：常规时段提前至美东 13:00 收盘。";
+    return s;
+  }
+  if(half){
+    if(m<1200) return mkSess("early",today,regEndH,regEndMi,today,20,0,"进入例行窗口（美东 20:00）","今日为"+half+"半日市，已于美东 13:00 提前收盘；延长时段安排以交易所公告为准。");
+    return mkSess("maintenance",today,20,0,today,21,0,"隔夜开始","每日 1 小时系统维护与清算窗口。");
+  }
+  if(m<1200) return mkSess("after",today,16,0,today,20,0,"盘后结束","盘后为财报密集披露窗口，波动可能剧烈，建议限价单。");
+  return mkSess("maintenance",today,20,0,today,21,0,"隔夜开始","每日 1 小时系统维护与清算窗口。");
+}
+
+/* SECTION: timeline-render */
+var TL={
+  winter:[
+    {a:0,b:300,k:"regular",t:"常规(续)"},
+    {a:300,b:540,k:"after",t:"盘后"},
+    {a:540,b:600,k:"maintenance",t:"休市"},
+    {a:600,b:1015,k:"overnight",t:"隔夜(夜盘)"},
+    {a:1015,b:1020,k:"gap",t:""},
+    {a:1020,b:1350,k:"pre",t:"盘前"},
+    {a:1350,b:1440,k:"regular",t:"常规"}
+  ],
+  summer:[
+    {a:0,b:240,k:"regular",t:"常规(续)"},
+    {a:240,b:480,k:"after",t:"盘后"},
+    {a:480,b:540,k:"maintenance",t:"休市"},
+    {a:540,b:955,k:"overnight",t:"隔夜(夜盘)"},
+    {a:955,b:960,k:"gap",t:""},
+    {a:960,b:1290,k:"pre",t:"盘前"},
+    {a:1290,b:1440,k:"regular",t:"常规"}
+  ]
+};
+var tlMode=null;
+function hm(min){ return pad(Math.floor(min/60))+":"+pad(min%60); }
+function renderTimeline(mode){
+  tlMode=mode;
+  var bar=document.getElementById("tlBar");
+  bar.textContent="";
+  TL[mode].forEach(function(seg){
+    var el=document.createElement("div");
+    el.className="tl-seg";
+    el.style.flexGrow=String(seg.b-seg.a);
+    el.style.flexBasis="0";
+    el.style.background=COLORS[seg.k];
+    el.textContent=seg.t;
+    el.title=(seg.t||"时段切换")+" 北京时间 "+hm(seg.a)+"–"+hm(seg.b);
+    bar.appendChild(el);
+  });
+  document.getElementById("btnWinter").classList.toggle("on",mode==="winter");
+  document.getElementById("btnSummer").classList.toggle("on",mode==="summer");
+  document.getElementById("tblWinter").hidden=(mode!=="winter");
+  document.getElementById("tblSummer").hidden=(mode!=="summer");
+}
+function renderLegend(){
+  var lg=document.getElementById("legend");
+  [["regular","常规交易"],["pre","盘前"],["after","盘后"],["overnight","隔夜(夜盘)"],["maintenance","例行休市/周末"],["gap","时段切换"]].forEach(function(it){
+    var sp=document.createElement("span");
+    var dot=document.createElement("i");
+    dot.className="dot";dot.style.background=COLORS[it[0]];
+    sp.appendChild(dot);
+    sp.appendChild(document.createTextNode(it[1]));
+    lg.appendChild(sp);
+  });
+}
+
+/* SECTION: main-loop */
+function fmtDur(ms){
+  if(ms<0)ms=0;
+  var s=Math.floor(ms/1000);
+  var h=Math.floor(s/3600),mi=Math.floor(s%3600/60),ss=s%60;
+  return pad(h)+":"+pad(mi)+":"+pad(ss);
+}
+function tick(){
+  var now=Date.now();
+  var bj=partsIn("Asia/Shanghai",now);
+  var et=partsIn("America/New_York",now);
+  document.getElementById("bjTime").textContent=pad(bj.h)+":"+pad(bj.mi)+":"+pad(bj.s);
+  document.getElementById("bjDate").textContent=bj.y+"-"+pad(bj.mo)+"-"+pad(bj.d)+" "+WD_CN[bj.dow];
+  document.getElementById("etTime").textContent=pad(et.h)+":"+pad(et.mi)+":"+pad(et.s);
+  document.getElementById("etDate").textContent=et.y+"-"+pad(et.mo)+"-"+pad(et.d)+" "+WD_CN[et.dow];
+  var summer=(etOffsetMin(now)===-240);
+  var dst=document.getElementById("dstBadge");
+  dst.textContent=summer?"当前为美国夏令时（EDT）· 与北京时差 12 小时":"当前为美国冬令时（EST）· 与北京时差 13 小时";
+  if(tlMode===null){
+    renderTimeline(summer?"summer":"winter");
+    document.getElementById("tlHint").textContent="已自动定位到当前生效时令，可手动切换查看";
+  }
+  /* 状态与倒计时 */
+  var s=getSession(now);
+  var badge=document.getElementById("statusBadge");
+  badge.textContent=s.label;
+  badge.style.background=s.color;
+  badge.style.color=(s.key==="weekend")?"#e8eef7":"#08101f";
+  var remain=s.endTs-now;
+  document.getElementById("countLab").textContent="距「"+s.endLabel+"」还有";
+  document.getElementById("countdown").textContent=fmtDur(remain);
+  document.getElementById("targetLine").textContent="目标时刻：北京 "+fmtTs(s.endTs,"Asia/Shanghai")+" · 美东 "+fmtTs(s.endTs,"America/New_York");
+  document.getElementById("statusNote").textContent=s.note;
+  var total=s.endTs-s.startTs;
+  var pct=total>0?Math.min(100,Math.max(0,(now-s.startTs)/total*100)):0;
+  document.getElementById("progBar").style.width=pct.toFixed(2)+"%";
+  /* 时间轴游标 */
+  var bjMin=bj.mins+bj.s/60;
+  document.getElementById("tlMarker").style.left=(bjMin/1440*100)+"%";
+  /* 表格高亮 */
+  var rows=document.querySelectorAll("tr[data-sess]");
+  for(var i=0;i<rows.length;i++){
+    var k=rows[i].getAttribute("data-sess");
+    var on=(k===s.key)||(s.key==="holiday"&&k==="weekend")||(s.key==="early"&&k==="regular");
+    rows[i].classList.toggle("hl",on);
+  }
+  /* 特殊日期提醒 */
+  var alerts=[];
+  var tk=dkey(et),tm=shiftDate(et,1),tmk=tm.y+"-"+pad(tm.mo)+"-"+pad(tm.d);
+  if(HALF[tk]) alerts.push("今天（美东 "+pad(et.mo)+"月"+pad(et.d)+"日 · "+HALF[tk]+"）为半日市：常规时段提前至美东 13:00、北京时间次日 02:00 收盘。");
+  if(CLOSED[tk]) alerts.push("今天（美东 "+pad(et.mo)+"月"+pad(et.d)+"日 · "+CLOSED[tk]+"）美股全天休市。");
+  if(HALF[tmk]) alerts.push("明天（美东 "+pad(tm.mo)+"月"+pad(tm.d)+"日 · "+HALF[tmk]+"）为半日市，常规时段提前至美东 13:00 收盘。");
+  if(CLOSED[tmk]) alerts.push("明天（美东 "+pad(tm.mo)+"月"+pad(tm.d)+"日 · "+CLOSED[tmk]+"）美股全天休市。");
+  document.getElementById("alertBox").textContent=alerts.join(" ");
+}
+document.getElementById("btnWinter").addEventListener("click",function(){renderTimeline("winter");});
+document.getElementById("btnSummer").addEventListener("click",function(){renderTimeline("summer");});
+renderLegend();
+tick();
+setInterval(tick,1000);
+</script>
+</body>
+</html>

@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三账户资产 · 历史成本与实时估值（联网行情）</title>
+<style>
+/* SECTION: base */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:#f4f6fa;color:#1c2433;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  line-height:1.55;
+}
+.wrap{max-width:1120px;margin:0 auto;padding:18px 14px 56px}
+h1{font-size:clamp(19px,3.6vw,26px);margin:0}
+.sub{color:#68758c;font-size:13px;margin:4px 0 0}
+.card{background:#fff;border:1px solid #e3e9f2;border-radius:14px;padding:16px;margin-top:14px;box-shadow:0 1px 3px rgba(28,36,51,.05);min-width:0}
+h2{font-size:16.5px;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chip{font-size:12px;color:#5a6b85;background:#eef2f9;border:1px solid #dde5f0;border-radius:999px;padding:2px 10px;font-weight:400}
+.up{color:#d93026}.down{color:#0a995b}.flat{color:#8a94a6}
+.num{font-variant-numeric:tabular-nums}
+/* SECTION: header */
+.hero{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between}
+.quote-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;background:#fff;border:1px solid #e3e9f2;border-radius:12px;padding:10px 14px;margin-top:12px;font-size:13px;color:#5a6b85}
+.q-left{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.qdot{width:9px;height:9px;border-radius:50%;background:#c7d0de;flex:none;display:inline-block}
+.qdot.ok{background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.14)}
+.qdot.loading{background:#f59e0b;animation:pulse 1s infinite}
+.qdot.err{background:#dc2626}
+@keyframes pulse{50%{opacity:.35}}
+.q-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.q-sel{font-size:12.5px;color:#5a6b85;display:flex;align-items:center;gap:6px}
+.q-sel select{font-size:13px;padding:6px 8px;border:1px solid #c9d5e5;border-radius:8px;background:#fff;color:#33415a}
+.quote-bar .btn{min-height:34px;padding:5px 12px;font-size:13px}
+/* SECTION: fx panel */
+.fx-row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.fx-item{display:flex;flex-direction:column;gap:4px}
+.fx-item label{font-size:12.5px;color:#5a6b85}
+.fx-item input{width:130px;min-height:44px;font-size:16px;padding:8px 10px;border:1px solid #c9d5e5;border-radius:10px;background:#fbfdff;color:#1c2433;font-variant-numeric:tabular-nums}
+.fx-item input:focus{outline:2px solid #4a86e8;border-color:#4a86e8}
+.btn{min-height:44px;padding:9px 18px;font-size:14.5px;border-radius:10px;border:1px solid #c9d5e5;background:#fff;color:#33415a;cursor:pointer}
+.btn:hover{background:#f0f4fa}
+.btn.primary{background:#2f6fed;border-color:#2f6fed;color:#fff}
+.fx-note{font-size:12px;color:#8a94a6;margin-top:8px}
+/* SECTION: summary */
+.sum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.stat{background:#f7f9fc;border:1px solid #e6ecf5;border-radius:12px;padding:12px 14px;min-width:0}
+.stat.hl{background:#fff8f7;border-color:#f6d8d5}
+.stat .k{font-size:12.5px;color:#68758c}
+.stat .v{font-size:clamp(18px,3vw,18px);font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px;word-break:break-all}
+.stat .s{font-size:12px;color:#8a94a6}
+.mix{margin-top:12px}
+.mix-bar{display:flex;height:14px;border-radius:99px;overflow:hidden;border:1px solid #e0e7f1}
+.mix-bar i{display:block;height:100%;min-width:2px}
+.mix-legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12.5px;color:#5a6b85;margin-top:8px}
+.mix-legend b{font-weight:700;color:#1c2433}
+.dot{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:baseline}
+/* SECTION: account table */
+.acct-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:990px;font-size:13.5px}
+th,td{padding:9px 8px;border-bottom:1px solid #edf1f7;text-align:right;vertical-align:top;white-space:nowrap}
+th{font-size:12.5px;color:#68758c;font-weight:600;background:#f7f9fc;text-align:right}
+th:first-child,td:first-child{text-align:left}
+td.name{white-space:normal;min-width:155px}
+td.name .nm{font-weight:700}
+td.name .cd{font-size:12px;color:#8a94a6}
+td .orig{display:block;font-size:11.5px;color:#8a94a6;font-variant-numeric:tabular-nums;margin-top:2px}
+tr.sub td{background:#f4f7fc;font-weight:700;border-top:2px solid #dbe4f0}
+.price-in{width:96px;font-size:14px;padding:6px 8px;border:1px solid #c9d5e5;border-radius:8px;text-align:right;background:#fffdf5;font-variant-numeric:tabular-nums;min-height:38px}
+.price-in:focus{outline:2px solid #4a86e8}
+.price-in.manual{background:#fff4e8;border-color:#f0b37e}
+.relink{color:#3d6fc4;cursor:pointer;text-decoration:underline;font-size:11.5px}
+.edit-hint{font-size:12px;color:#8a94a6;margin-top:8px}
+/* SECTION: footer */
+.notes{font-size:12.5px;color:#68758c}
+.notes li{margin:5px 0}
+.src{font-size:12px;color:#8a94a6;margin-top:10px}
+.src a{color:#3d6fc4;text-decoration:none;word-break:break-all}
+.src a:hover{text-decoration:underline}
+@media (max-width:640px){
+  .fx-item input{width:110px}
+  table{min-width:880px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- SECTION: header -->
+  <div class="hero">
+    <div>
+      <h1>三账户资产 · 历史成本与实时估值</h1>
+      <p class="sub">联网实时行情（腾讯财经）· 初始持仓快照 2026-12-25 收盘 · 截图时间 2026-12-27 19:21 · 自动按最新价与昨收重算浮盈及本日浮盈</p>
+    </div>
+    <button class="btn" id="btnReset" type="button">恢复快照数据</button>
+  </div>
+
+  <div class="quote-bar">
+    <div class="q-left">
+      <span class="qdot loading" id="qDot"></span>
+      <span id="qStatus">正在获取实时行情…</span>
+    </div>
+    <div class="q-actions">
+      <button class="btn" id="btnRefresh" type="button">立即刷新</button>
+      <label class="q-sel">自动刷新
+        <select id="autoSel">
+          <option value="10">10 秒</option>
+          <option value="15">15 秒</option>
+          <option value="30">30 秒</option>
+          <option value="60">60 秒</option>
+          <option value="0">关闭</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <!-- SECTION: fx panel -->
+  <div class="card">
+    <h2>汇率折算 <span class="chip" id="fxTag">默认：央行中间价 2026-12-25</span></h2>
+    <div class="fx-row">
+      <div class="fx-item">
+        <label for="rateUSD">美元 / 人民币（USD→CNY）</label>
+        <input type="number" step="0.0001" min="0" id="rateUSD" inputmode="decimal">
+      </div>
+      <div class="fx-item">
+        <label for="rateHKD">港币 / 人民币（HKD→CNY）</label>
+        <input type="number" step="0.00001" min="0" id="rateHKD" inputmode="decimal">
+      </div>
+      <div class="fx-item">
+        <label>&nbsp;</label>
+        <button class="btn primary" id="btnDefaultFx" type="button">用回中间价</button>
+      </div>
+    </div>
+    <div class="fx-note">2026年12月25日人民币中间价：1美元=6.7004元、1港元=0.85483元（中国人民银行授权中国外汇交易中心发布）。汇率不随行情自动更新，如需对齐券商当日折算口径可手动修改。</div>
+  </div>
+
+
+  <!-- SECTION: summary -->
+  <div class="card">
+    <h2>合计概览（人民币）</h2>
+    <div class="sum-grid">
+      <div class="stat"><div class="k">历史成本合计</div><div class="v num" id="sumCost">—</div><div class="s">数量 × 成本价（原币按汇率折算）</div></div>
+      <div class="stat"><div class="k">当前估值合计</div><div class="v num" id="sumMV">—</div><div class="s">数量 × 实时现价（原币按汇率折算）</div></div>
+      <div class="stat"><div class="k">浮动盈亏（累计）</div><div class="v num" id="sumPnl">—</div><div class="s" id="sumPnlPct">—</div></div>
+      <div class="stat hl"><div class="k">本日浮盈</div><div class="v num" id="sumDayPnl">—</div><div class="s" id="sumDayPnlPct">—</div></div>
+      <div class="stat"><div class="k">扣除融资负债后净值</div><div class="v num" id="sumNet">—</div><div class="s">总估值 − 融资本金 − 应付息费</div></div>
+      <div class="stat"><div class="k">含息浮动盈亏</div><div class="v num" id="sumPnlNet">—</div><div class="s">总盈亏 − 应付息费（已计提利息）</div></div>
+      <div class="stat"><div class="k">持仓标的数</div><div class="v num" id="sumCnt">—</div><div class="s">3 个账户 · 10 只标的</div></div>
+    </div>
+    <div class="mix">
+      <div class="mix-bar" id="mixBar"></div>
+      <div class="mix-legend" id="mixLegend"></div>
+    </div>
+  </div>
+
+  <!-- SECTION: accounts -->
+  <div class="card" id="acctA">
+    <div class="acct-head">
+      <h2>① A股两融账户 <span class="chip">证券 · 人民币计价</span></h2>
+      <div class="meta">
+        <span class="chip">快照持仓市值 ¥1,692,085.20</span>
+        <span class="chip">融资负债本金 ¥574,980.99</span>
+        <span class="chip">可用资金 ¥4,150.36</span>
+        <span class="chip">应付息费 ¥446.06</span>
+      </div>
+    </div>
+    <div class="tbl-scroll">
+      <table>
+        <thead><tr>
+          <th>名称 / 代码</th><th>数量/股</th><th>成本价</th><th>现价（实时）</th>
+          <th>历史成本 ¥</th><th>当前估值 ¥</th><th>浮动盈亏 ¥</th><th>本日浮盈 ¥</th><th>盈亏率</th>
+        </tr></thead>
+        <tbody id="tbodyA"></tbody>
+      </table>
+    </div>
+    <div class="edit-hint">现价自动跟随联网行情；如需临时覆盖可直接改数（该行标记为「手动锁价」，自动刷新不会覆盖，点「联网」恢复）。截图口径累计浮盈合计 ¥264,008.28（成本价显示位数四舍五入，与本页按成本价反算存在极小差异）。</div>
+  </div>
+
+  <!-- SECTION: margin cost -->
+  <div class="card" id="marginCard">
+    <div class="acct-head">
+      <h2>融资负债成本 <span class="chip">计入 A股两融账户盈亏与净值口径</span></h2>
+    </div>
+    <div class="fx-row">
+      <div class="fx-item">
+        <label for="mPrincipal">融资负债本金 ¥</label>
+        <input type="number" step="0.01" min="0" id="mPrincipal" inputmode="decimal">
+      </div>
+      <div class="fx-item">
+        <label for="mFee">应付息费（已计提未付）¥</label>
+        <input type="number" step="0.01" min="0" id="mFee" inputmode="decimal">
+      </div>
+      <div class="fx-item">
+        <label for="mRate">融资年利率 %（按合约改）</label>
+        <input type="number" step="0.01" min="0" max="20" id="mRate" inputmode="decimal">
+      </div>
+    </div>
+    <div class="sum-grid" style="margin-top:14px">
+      <div class="stat"><div class="k">日息（本金×年利率÷365）</div><div class="v num" id="mDaily">—</div><div class="s">约 ¥<span class="num" id="mMonthly">—</span> / 月（按30天）</div></div>
+      <div class="stat"><div class="k">A股净证券市值</div><div class="v num" id="mNetMV">—</div><div class="s">A股估值 − 融资本金</div></div>
+      <div class="stat"><div class="k">A股含息盈亏</div><div class="v num" id="mPnlFee">—</div><div class="s">A股浮盈 − 应付息费</div></div>
+    </div>
+    <div class="fx-note">融资利率为可编辑参数：2026年行业两融默认融资利率普遍在 5%–6%（APP自助开通档），协商优惠档约 3.5%–4.5%，国泰海通部分营业部一般在 5% 以上；请以你信用账户合约的实际执行利率为准。应付息费默认取截图值 ¥446.06，随付息会变动，可手动更新。</div>
+  </div>
+
+  <div class="card" id="acctB">
+    <div class="acct-head">
+      <h2>② 港股账户 <span class="chip">证券 · 港币计价，折算人民币</span></h2>
+      <div class="meta">
+        <span class="chip">快照账户资产 ¥528,283.40</span>
+        <span class="chip">快照总市值 ¥522,091.20</span>
+        <span class="chip">仓位 98.83%</span>
+        <span class="chip">可用 ¥770.12</span>
+      </div>
+    </div>
+    <div class="tbl-scroll">
+      <table>
+        <thead><tr>
+          <th>名称 / 代码</th><th>数量/股</th><th>成本价 HK$</th><th>现价 HK$（实时）</th>
+          <th>历史成本 ¥</th><th>当前估值 ¥</th><th>浮动盈亏 ¥</th><th>本日浮盈 ¥</th><th>盈亏率</th>
+        </tr></thead>
+        <tbody id="tbodyB"></tbody>
+      </table>
+    </div>
+    <div class="edit-hint">截图口径累计浮盈合计 ¥-311,693.67；本页按 HK$ 成本价 × 数量 × 汇率折算，与券商按交易日汇率折算的结果会有小幅差异。</div>
+  </div>
+
+  <div class="card" id="acctC">
+    <div class="acct-head">
+      <h2>③ 美股账户 <span class="chip">美元计价，折算人民币</span></h2>
+      <div class="meta">
+        <span class="chip">快照净资产 ¥826,464.77</span>
+        <span class="chip">快照总市值 ¥857,926.14</span>
+        <span class="chip">可用现金 $-31,308.03 口径另计</span>
+      </div>
+    </div>
+    <div class="tbl-scroll">
+      <table>
+        <thead><tr>
+          <th>名称 / 代码</th><th>数量/股</th><th>成本价 $</th><th>现价 $（实时）</th>
+          <th>历史成本 ¥</th><th>当前估值 ¥</th><th>浮动盈亏 ¥</th><th>本日浮盈 ¥</th><th>盈亏率</th>
+        </tr></thead>
+        <tbody id="tbodyC"></tbody>
+      </table>
+    </div>
+    <div class="edit-hint">截图口径：总市值 $128,241.84 按券商折算约 ¥857,926.14（隐含汇率 ≈6.6899）；本页默认用央行中间价 6.7004，可改汇率对齐券商口径。美股行情为最近一个交易日收盘/盘后数据，非美东交易时段不会跳动。</div>
+  </div>
+
+  <!-- SECTION: footer -->
+  <div class="card notes">
+    <h2>口径说明</h2>
+    <ul>
+      <li><b>实时行情</b>：页面打开即从腾讯财经行情接口拉取 A股 / 港股 / 美股最新价与昨收，默认每 15 秒自动刷新（可改间隔或关闭），也可点「立即刷新」。网络不通或接口受限时，自动降级为动态脚本通道；若仍失败则沿用本机上次缓存价格并在顶部提示。</li>
+      <li><b>本日浮盈</b> = 数量 ×（实时现价 − 当日昨收）× 汇率。昨收取自行情接口的「昨收」字段（美股为最近交易日昨收，A股/港股为当日昨收）；表格中「本日浮盈」下方同时显示当日涨跌幅与昨收价。汇总的本日浮盈为三账户按各自汇率折算后的人民币合计，未扣除融资利息。</li>
+      <li><b>累计浮动盈亏</b> = 数量 ×（实时现价 − 历史成本价）× 汇率；<b>当前估值</b> = 数量 × 实时现价 × 汇率。盈亏率按人民币口径计算，与券商原币口径可能有微小差异。</li>
+      <li><b>手动锁价</b>：直接修改某行现价即锁定该行，自动刷新不再覆盖，并在价格下方显示「手动锁价 · 联网」；点「联网」恢复自动更新。汇率与融资参数不随行情刷新，需手动调整。</li>
+      <li><b>折算规则</b>：A股直接人民币计价；港股按 港币/人民币、美股按 美元/人民币 汇率折算，汇率可改并实时重算。</li>
+      <li><b>融资负债成本已计入</b>：「扣除融资负债后净值」= 三账户总估值 − 融资负债本金 − 应付息费；「含息浮动盈亏」= 总浮盈 − 应付息费；A股账户另有净证券市值与含息盈亏小口径。日息按 本金 × 年利率 ÷ 365 计提（行业通行公式），未含复利与违约金；维持担保比例等风控指标不在本页范围。</li>
+      <li>持仓与成本价数据取自用户提供的三张截图，属个人资产信息；现价、昨收与汇率参数仅在本机浏览器计算与存储（localStorage），不会向第三方上传持仓。</li>
+    </ul>
+    <div class="src">行情来源：
+      <a href="https://qt.gtimg.cn/q=sz159513,sh513390,sh513870,sz159660,hk06862,hk09988,hk06060,usTSLA,usNVDA,usSPCX" target="_blank" rel="noopener">腾讯财经行情接口（A股 / 港股 / 美股，实时报价）</a>
+    </div>
+    <div class="src">汇率来源：
+      <a href="https://www.pbc.gov.cn/zhengcehuobisi/125207/125217/125925/2026122509003725532/index.html" target="_blank" rel="noopener">中国人民银行：2026年12月25日人民币汇率中间价公告（1美元=6.7004元、1港元=0.85483元）</a>
+    </div>
+    <div class="src">融资利率参考：
+      <a href="https://www.chnfund.com/article/ARb15e2459-36a0-0896-adcd-3a1ba62cc0ce" target="_blank" rel="noopener">中国基金报：两融余额维持高位 投资者关注融资利率变化</a>、
+      <a href="https://www.toutiao.com/article/7594318309470863891/" target="_blank" rel="noopener">今日头条：券商融资费率跌破4%</a>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* SECTION: data */
+"use strict";
+var DEFAULT_RATES = {usd:6.7004, hkd:0.85483};
+/* qty 数量, cost 成本价, cur 快照收盘价, prev 快照昨收(=收盘), code 行情代码 */
+var ACCOUNTS = [
+  {id:"A", tbody:"tbodyA", ccy:"CNY", color:"#d93026", name:"A股两融", holdings:[
+    {key:"a1", nm:"纳斯达克100ETF大成", cd:"深 159513", code:"sz159513", qty:542000, cost:1.686, cur:1.809, prev:1.809},
+    {key:"a2", nm:"纳指100ETF博时",     cd:"沪 513390", code:"sh513390", qty:147300, cost:1.816, cur:2.451, prev:2.451},
+    {key:"a3", nm:"纳指ETF富国",        cd:"沪 513870", code:"sh513870", qty:117200, cost:1.302, cur:2.089, prev:2.089},
+    {key:"a4", nm:"纳指ETF汇添富",      cd:"深 159660", code:"sz159660", qty:44300,  cost:2.125, cur:2.387, prev:2.387}
+  ]},
+  {id:"B", tbody:"tbodyB", ccy:"HKD", color:"#2f6fed", name:"港股", holdings:[
+    {key:"b1", nm:"海底捞",        cd:"港 06862", code:"hk06862", qty:30000, cost:14.728,  cur:10.560, prev:10.560},
+    {key:"b2", nm:"阿里巴巴－W",   cd:"港 09988", code:"hk09988", qty:3000,  cost:140.722, cur:83.750, prev:83.750},
+    {key:"b3", nm:"众安在线",      cd:"港 06060", code:"hk06060", qty:5200,  cost:21.152,  cur:8.045,  prev:8.045}
+  ]},
+  {id:"C", tbody:"tbodyC", ccy:"USD", color:"#0a995b", name:"美股", holdings:[
+    {key:"c1", nm:"特斯拉",                cd:"TSLA", code:"usTSLA", qty:220, cost:219.7000, cur:393.520, prev:393.520},
+    {key:"c2", nm:"英伟达",                cd:"NVDA", code:"usNVDA", qty:273, cost:172.8357, cur:141.830, prev:141.830},
+    {key:"c3", nm:"Space Exploration Tech",cd:"SPCX", code:"usSPCX", qty:19,  cost:167.5063, cur:155.150, prev:155.150}
+  ]}
+];
+var DEFAULT_MARGIN = {principal:574980.99, fee:446.06, rate:5.00};
+var SNAP_PRICES = {a1:1.809,a2:2.451,a3:2.089,a4:2.387,b1:10.560,b2:83.750,b3:8.045,c1:393.520,c2:141.830,c3:155.150};
+var LS_KEY = "b5a…d-v3";
+var ALL = [], CODE_MAP = {};
+ACCOUNTS.forEach(function(a){ a.holdings.forEach(function(h){ ALL.push(h); CODE_MAP[h.code] = h; }); });
+var CODES = ALL.map(function(h){ return h.code; });
+var state = load();
+
+function load(){
+  var s = {rates:{usd:DEFAULT_RATES.usd, hkd:DEFAULT_RATES.hkd},
+           margin:{principal:DEFAULT_MARGIN.principal, fee:DEFAULT_MARGIN.fee, rate:DEFAULT_MARGIN.rate},
+           prices:{}, prevs:{}, manual:{}, autoSec:15};
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      var j = JSON.parse(raw);
+      if(j && j.rates){ if(+j.rates.usd>0) s.rates.usd=+j.rates.usd; if(+j.rates.hkd>0) s.rates.hkd=+j.rates.hkd; }
+      if(j && j.margin){
+        if(isFinite(+j.margin.principal) && +j.margin.principal>=0) s.margin.principal=+j.margin.principal;
+        if(isFinite(+j.margin.fee) && +j.margin.fee>=0) s.margin.fee=+j.margin.fee;
+        if(isFinite(+j.margin.rate) && +j.margin.rate>=0) s.margin.rate=+j.margin.rate;
+      }
+      if(j && j.prices) s.prices = j.prices;
+      if(j && j.prevs) s.prevs = j.prevs;
+      if(j && j.manual) s.manual = j.manual;
+      if(j && isFinite(+j.autoSec) && +j.autoSec>=0) s.autoSec = +j.autoSec;
+    }
+  }catch(e){}
+  ALL.forEach(function(h){
+    if(+s.prices[h.key] > 0) h.cur = +s.prices[h.key];
+    if(+s.prevs[h.key] > 0) h.prev = +s.prevs[h.key];
+    h.manual = !!s.manual[h.key];
+  });
+  return s;
+}
+function save(){
+  var p = {}, q = {};
+  ALL.forEach(function(h){ p[h.key]=h.cur; q[h.key]=h.prev; });
+  try{ localStorage.setItem(LS_KEY, JSON.stringify({rates:state.rates, margin:state.margin, prices:p, prevs:q, manual:state.manual, autoSec:state.autoSec})); }catch(e){}
+}
+function rateOf(ccy){ return ccy==="USD" ? state.rates.usd : ccy==="HKD" ? state.rates.hkd : 1; }
+function money(v){ return v.toLocaleString("zh-CN",{minimumFractionDigits:2, maximumFractionDigits:2}); }
+function px(v){ return v.toLocaleString("zh-CN",{maximumFractionDigits:4}); }
+function signed(v){ return (v>=0?"+":"") + money(v); }
+function yuan(v){ return (v>=0?"+":"-") + "¥ " + money(Math.abs(v)); }
+function pctOf(v){ return (v>=0?"+":"") + v.toFixed(2) + "%"; }
+function tone(v){ return v>0?"up":v<0?"down":"flat"; }
+
+/* SECTION: quote feed */
+var QUOTE_API = "https://qt.gtimg.cn/q=";
+var qTimer = null, lastOkAt = "";
+function setStatus(kind, text){
+  document.getElementById("qDot").className = "qdot " + kind;
+  document.getElementById("qStatus").textContent = text;
+}
+function fmtQuoteTime(t){
+  if(!t) return "";
+  if(/^\d{14}$/.test(t)) return t.slice(4,6)+"-"+t.slice(6,8)+" "+t.slice(8,10)+":"+t.slice(10,12)+":"+t.slice(12,14);
+  if(t.length > 14) return t.slice(5);
+  return t;
+}
+function applyQuoteText(txt){
+  var got = 0;
+  txt.split(/\r?\n/).forEach(function(line){
+    var m = /^v_([A-Za-z0-9]+)="([^"]*)"/.exec(line.trim());
+    if(!m) return;
+    var h = CODE_MAP[m[1]];
+    if(!h) return;
+    var p = m[2].split("~");
+    if(p.length < 33) return;
+    var price = parseFloat(p[3]);
+    if(!(price > 0)) return;
+    var prev = parseFloat(p[4]);
+    if(!(prev > 0)){
+      var chg = parseFloat(p[31]);
+      if(isFinite(chg)) prev = price - chg;
+    }
+    if(prev > 0) h.prev = prev;
+    if(!h.manual) h.cur = price;
+    h.quoteTime = p[30] || "";
+    got++;
+  });
+  return got;
+}
+function finishQuote(txt){
+  var got = applyQuoteText(txt);
+  if(got === 0){ quoteFailed(); return; }
+  lastOkAt = new Date().toLocaleTimeString("zh-CN",{hour12:false});
+  save(); renderAll();
+  var manualCnt = ALL.filter(function(h){ return h.manual; }).length;
+  var autoTxt = state.autoSec>0 ? ("每 "+state.autoSec+" 秒自动刷新") : "自动刷新已关闭";
+  setStatus("ok", "实时行情已更新 " + lastOkAt + " · 腾讯财经 " + got + "/" + ALL.length + " 只 · " + autoTxt + (manualCnt ? " · " + manualCnt + " 只手动锁价" : ""));
+}
+function quoteFailed(){
+  setStatus("err", "暂无实时行情（网络或接口受限），当前显示本机缓存价格 · 可稍后点「立即刷新」");
+}
+function loadQuotesViaScript(url){
+  var s = document.createElement("script");
+  s.charset = "GBK"; s.async = true; s.src = url;
+  var done = false;
+  var timer = setTimeout(function(){ if(!done){ done=true; s.remove(); quoteFailed(); } }, 8000);
+  s.onload = function(){
+    if(done) return;
+    done = true; clearTimeout(timer);
+    var lines = CODES.map(function(c){
+      var v = window["v_" + c];
+      return v ? ('v_' + c + '="' + v + '"') : "";
+    }).join("\n");
+    CODES.forEach(function(c){ try{ delete window["v_" + c]; }catch(e){} });
+    s.remove();
+    if(applyQuoteText(lines) > 0) finishQuote(lines); else quoteFailed();
+  };
+  s.onerror = function(){
+    if(!done){ done=true; clearTimeout(timer); s.remove(); quoteFailed(); }
+  };
+  document.head.appendChild(s);
+}
+function loadQuotes(){
+  var url = QUOTE_API + CODES.join(",") + "&_t=" + Date.now();
+  setStatus("loading", "正在获取实时行情…");
+  if(typeof fetch !== "function"){ loadQuotesViaScript(url); return; }
+  fetch(url, {cache:"no-store"})
+    .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); })
+    .then(function(buf){
+      var txt = new TextDecoder("gbk").decode(buf);
+      if(applyQuoteText(txt) > 0) finishQuote(txt); else loadQuotesViaScript(url);
+    })
+    .catch(function(){ loadQuotesViaScript(url); });
+}
+function restartTimer(){
+  if(qTimer){ clearInterval(qTimer); qTimer = null; }
+  if(state.autoSec > 0) qTimer = setInterval(loadQuotes, state.autoSec * 1000);
+}
+
+/* SECTION: render rows */
+function buildRows(){
+  ACCOUNTS.forEach(function(a){
+    var tb = document.getElementById(a.tbody);
+    tb.textContent = "";
+    a.holdings.forEach(function(h){
+      var tr = document.createElement("tr");
+      var tdN = document.createElement("td"); tdN.className = "name";
+      var nm = document.createElement("div"); nm.className = "nm"; nm.textContent = h.nm;
+      var cd = document.createElement("div"); cd.className = "cd"; cd.textContent = h.cd;
+      tdN.appendChild(nm); tdN.appendChild(cd);
+      tr.appendChild(tdN);
+
+      var tdQ = document.createElement("td"); tdQ.className = "num"; tdQ.textContent = h.qty.toLocaleString("zh-CN");
+      tr.appendChild(tdQ);
+
+      var tdC = document.createElement("td"); tdC.className = "num"; tdC.textContent = px(h.cost);
+      tr.appendChild(tdC);
+
+      var tdP = document.createElement("td");
+      var inp = document.createElement("input");
+      inp.type = "number"; inp.step = "0.001"; inp.min = "0"; inp.className = "price-in";
+      inp.value = String(h.cur);
+      inp.setAttribute("aria-label", h.nm + " 现价");
+      inp.addEventListener("input", function(){
+        var v = parseFloat(inp.value);
+        h.cur = (isFinite(v) && v >= 0) ? v : 0;
+        h.manual = true; state.manual[h.key] = true;
+        save(); renderAll();
+      });
+      var pMeta = document.createElement("span"); pMeta.className = "orig";
+      tdP.appendChild(inp); tdP.appendChild(pMeta);
+      tr.appendChild(tdP);
+
+      var tdCost = document.createElement("td"); tdCost.className = "num";
+      var o1 = document.createElement("span"); o1.className = "orig";
+      tdCost.appendChild(document.createTextNode("")); tdCost.appendChild(o1);
+
+      var tdMV = document.createElement("td"); tdMV.className = "num";
+      var o2 = document.createElement("span"); o2.className = "orig";
+      tdMV.appendChild(document.createTextNode("")); tdMV.appendChild(o2);
+
+      var tdPnl = document.createElement("td"); tdPnl.className = "num";
+      var tdDay = document.createElement("td"); tdDay.className = "num";
+      var oDay = document.createElement("span"); oDay.className = "orig";
+      tdDay.appendChild(document.createTextNode("")); tdDay.appendChild(oDay);
+
+      var tdPct = document.createElement("td"); tdPct.className = "num";
+      tr.appendChild(tdCost); tr.appendChild(tdMV); tr.appendChild(tdPnl); tr.appendChild(tdDay); tr.appendChild(tdPct);
+
+      h._cells = {inp:inp, pMeta:pMeta, cost:tdCost, mv:tdMV, pnl:tdPnl, day:tdDay, oDay:oDay, pct:tdPct, o1:o1, o2:o2};
+      tb.appendChild(tr);
+    });
+    /* 小计行：名称 数量 成本 现价 历史成本 当前估值 浮动盈亏 本日浮盈 盈亏率 */
+    var trS = document.createElement("tr"); trS.className = "sub";
+    ["小计","—","—","—","","","","",""].forEach(function(t,i){
+      var td = document.createElement("td"); td.textContent = t;
+      if(i===0) td.style.textAlign = "left";
+      trS.appendChild(td);
+    });
+    a._subCells = trS.children;
+    tb.appendChild(trS);
+  });
+}
+
+/* SECTION: render totals */
+function renderAll(){
+  var gCost = 0, gMV = 0, gDay = 0, gPrevMV = 0;
+  var acctMV = [];
+  ACCOUNTS.forEach(function(a){
+    var r = rateOf(a.ccy), cost = 0, mv = 0, day = 0, prevMV = 0;
+    a.holdings.forEach(function(h){
+      var c = h.qty*h.cost, m = h.qty*h.cur, pm = h.qty*h.prev;
+      var pnl = (m-c)*r, dayPnl = (m-pm)*r;
+      var dayPct = h.prev>0 ? (h.cur/h.prev-1)*100 : 0;
+      var pct = h.cost!==0 ? (h.cur/h.cost-1)*100 : 0;
+      var cs = h._cells;
+      if(document.activeElement !== cs.inp) cs.inp.value = String(h.cur);
+      cs.inp.className = "price-in" + (h.manual ? " manual" : "");
+      cs.pMeta.textContent = "";
+      if(h.manual){
+        cs.pMeta.appendChild(document.createTextNode("手动锁价 · "));
+        var link = document.createElement("span"); link.className = "relink"; link.textContent = "联网";
+        link.title = "恢复该标的的自动联网报价";
+        link.addEventListener("click", function(){
+          h.manual = false; delete state.manual[h.key];
+          save(); loadQuotes();
+        });
+        cs.pMeta.appendChild(link);
+      } else if(h.quoteTime){
+        cs.pMeta.textContent = fmtQuoteTime(h.quoteTime);
+      } else {
+        cs.pMeta.textContent = "快照价 · 待联网";
+      }
+      cs.cost.firstChild.nodeValue = money(c*r);
+      cs.mv.firstChild.nodeValue = money(m*r);
+      cs.o1.textContent = a.ccy + " " + money(c);
+      cs.o2.textContent = a.ccy + " " + money(m);
+      cs.pnl.textContent = signed(pnl);
+      cs.pnl.className = "num " + tone(pnl);
+      cs.day.firstChild.nodeValue = signed(dayPnl);
+      cs.day.className = "num " + tone(dayPnl);
+      cs.oDay.textContent = pctOf(dayPct) + " · 昨收 " + px(h.prev);
+      cs.pct.textContent = pctOf(pct);
+      cs.pct.className = "num " + tone(pct);
+      cost += c*r; mv += m*r; day += dayPnl; prevMV += pm*r;
+    });
+    a._lastCost = cost; a._lastMV = mv; a._lastDay = day; a._lastPrevMV = prevMV;
+    var sc = a._subCells;
+    sc[4].textContent = money(cost);
+    sc[5].textContent = money(mv);
+    var ap = mv-cost;
+    sc[6].textContent = signed(ap);
+    sc[6].className = tone(ap);
+    sc[7].textContent = signed(day);
+    sc[7].className = tone(day);
+    sc[8].textContent = cost>0 ? pctOf(ap/cost*100) : "—";
+    sc[8].className = tone(ap);
+    gCost += cost; gMV += mv; gDay += day; gPrevMV += prevMV;
+    acctMV.push({name:a.name, mv:mv, color:a.color});
+  });
+  document.getElementById("sumCost").textContent = "¥ " + money(gCost);
+  document.getElementById("sumMV").textContent = "¥ " + money(gMV);
+  var gp = gMV - gCost;
+  var el = document.getElementById("sumPnl");
+  el.textContent = yuan(gp);
+  el.className = "v num " + tone(gp);
+  document.getElementById("sumPnlPct").textContent = gCost>0 ? ("较成本 " + pctOf(gp/gCost*100)) : "—";
+  var sd = document.getElementById("sumDayPnl");
+  sd.textContent = yuan(gDay);
+  sd.className = "v num " + tone(gDay);
+  document.getElementById("sumDayPnlPct").textContent = gPrevMV>0 ? ("较昨收 " + pctOf(gDay/gPrevMV*100)) : "—";
+  document.getElementById("sumCnt").textContent = "10";
+  /* 融资负债成本联动 */
+  var m = state.margin;
+  var daily = m.principal * (m.rate/100) / 365;
+  document.getElementById("mDaily").textContent = money(daily);
+  document.getElementById("mMonthly").textContent = money(daily*30);
+  var acctA = ACCOUNTS[0];
+  var aPnl = acctA._lastMV - acctA._lastCost;
+  var n1 = acctA._lastMV - m.principal;
+  var n2 = aPnl - m.fee;
+  var e1 = document.getElementById("mNetMV"); e1.textContent = "¥ " + money(n1);
+  var e2 = document.getElementById("mPnlFee");
+  e2.textContent = yuan(n2);
+  e2.className = "v num " + tone(n2);
+  var netAll = gMV - m.principal - m.fee;
+  document.getElementById("sumNet").textContent = "¥ " + money(netAll);
+  var pnlNet = gp - m.fee;
+  var e3 = document.getElementById("sumPnlNet");
+  e3.textContent = yuan(pnlNet);
+  e3.className = "v num " + tone(pnlNet);
+  /* 资产构成条（按估值占比） */
+  var bar = document.getElementById("mixBar"), lg = document.getElementById("mixLegend");
+  bar.textContent = ""; lg.textContent = "";
+  acctMV.forEach(function(x){
+    var i = document.createElement("i");
+    i.style.background = x.color;
+    i.style.width = (gMV>0 ? x.mv/gMV*100 : 0).toFixed(2) + "%";
+    i.title = x.name + " ¥" + money(x.mv);
+    bar.appendChild(i);
+    var sp = document.createElement("span");
+    var d = document.createElement("i"); d.className = "dot"; d.style.background = x.color;
+    sp.appendChild(d);
+    var b = document.createElement("b"); b.textContent = x.name;
+    sp.appendChild(b);
+    sp.appendChild(document.createTextNode(" ¥" + money(x.mv) + "（" + (gMV>0?(x.mv/gMV*100).toFixed(1):0) + "%）"));
+    lg.appendChild(sp);
+  });
+}
+
+/* SECTION: controls */
+var iu = document.getElementById("rateUSD"), ih = document.getElementById("rateHKD");
+function syncFxInputs(){ iu.value = String(state.rates.usd); ih.value = String(state.rates.hkd); }
+function onFxChange(){
+  var u = parseFloat(iu.value), h = parseFloat(ih.value);
+  state.rates.usd = (isFinite(u) && u>0) ? u : DEFAULT_RATES.usd;
+  state.rates.hkd = (isFinite(h) && h>0) ? h : DEFAULT_RATES.hkd;
+  document.getElementById("fxTag").textContent =
+    (state.rates.usd===DEFAULT_RATES.usd && state.rates.hkd===DEFAULT_RATES.hkd)
+      ? "默认：央行中间价 2026-12-25" : "自定义汇率";
+  save(); renderAll();
+}
+iu.addEventListener("input", onFxChange);
+ih.addEventListener("input", onFxChange);
+var mp = document.getElementById("mPrincipal"), mf = document.getElementById("mFee"), mr = document.getElementById("mRate");
+function syncMarginInputs(){ mp.value = String(state.margin.principal); mf.value = String(state.margin.fee); mr.value = String(state.margin.rate); }
+function onMarginChange(){
+  var a = parseFloat(mp.value), b = parseFloat(mf.value), c = parseFloat(mr.value);
+  state.margin.principal = (isFinite(a) && a>=0) ? a : DEFAULT_MARGIN.principal;
+  state.margin.fee = (isFinite(b) && b>=0) ? b : DEFAULT_MARGIN.fee;
+  state.margin.rate = (isFinite(c) && c>=0 && c<=20) ? c : DEFAULT_MARGIN.rate;
+  save(); renderAll();
+}
+mp.addEventListener("input", onMarginChange);
+mf.addEventListener("input", onMarginChange);
+mr.addEventListener("input", onMarginChange);
+document.getElementById("btnDefaultFx").addEventListener("click", function(){
+  state.rates.usd = DEFAULT_RATES.usd; state.rates.hkd = DEFAULT_RATES.hkd;
+  syncFxInputs(); onFxChange();
+});
+document.getElementById("btnReset").addEventListener("click", function(){
+  ALL.forEach(function(h){ h.cur = SNAP_PRICES[h.key]; h.prev = SNAP_PRICES[h.key]; h.manual = false; h.quoteTime = ""; });
+  state.manual = {};
+  state.rates.usd = DEFAULT_RATES.usd; state.rates.hkd = DEFAULT_RATES.hkd;
+  state.margin = {principal:DEFAULT_MARGIN.principal, fee:DEFAULT_MARGIN.fee, rate:DEFAULT_MARGIN.rate};
+  syncFxInputs(); syncMarginInputs();
+  document.getElementById("fxTag").textContent = "默认：央行中间价 2026-12-25";
+  buildRows(); renderAll(); save();
+  setStatus("flat", "已恢复快照数据（2026-12-25 收盘），点「立即刷新」获取最新行情");
+});
+var asel = document.getElementById("autoSel");
+function syncAuto(){ asel.value = String(state.autoSec); }
+asel.addEventListener("change", function(){
+  state.autoSec = parseInt(asel.value,10) || 0;
+  save(); restartTimer();
+  if(state.autoSec>0) loadQuotes();
+  else setStatus("flat", "自动刷新已关闭 · 可点「立即刷新」手动获取最新行情" + (lastOkAt ? "（上次成功 " + lastOkAt + "）" : ""));
+});
+document.getElementById("btnRefresh").addEventListener("click", loadQuotes);
+document.addEventListener("visibilitychange", function(){ if(!document.hidden && state.autoSec>0) loadQuotes(); });
+
+/* SECTION: init */
+syncFxInputs();
+syncMarginInputs();
+syncAuto();
+if(!(state.rates.usd===DEFAULT_RATES.usd && state.rates.hkd===DEFAULT_RATES.hkd)){
+  document.getElementById("fxTag").textContent = "自定义汇率";
+}
+buildRows();
+renderAll();
+restartTimer();
+loadQuotes();
+</script>
+</body>
+</html>

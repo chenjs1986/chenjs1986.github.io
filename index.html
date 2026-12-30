@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6fa">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>my tools</title>
+<style>
+:root{
+  --bg:#f4f6fb; --surface:#ffffff; --surface-2:#f8f9fc; --surface-3:#eef1f8;
+  --text:#1c2434; --text-2:#4d5a70; --muted:#8692a8; --border:#e3e8f1;
+  --accent:#4f46e5; --accent-2:#0ea5e9; --accent-soft:#eef2ff;
+  --green:#16a34a; --green-soft:#dcfce7; --amber:#d97706; --amber-soft:#fef3c7;
+  --shadow:0 3px 16px rgba(30,41,59,.06); --shadow-hover:0 10px 30px rgba(30,41,59,.11);
+  --radius:18px;
+}
+[data-theme="dark"]{
+  --bg:#0f1420; --surface:#171e2d; --surface-2:#1d2638; --surface-3:#242f45;
+  --text:#e8edf7; --text-2:#b4c0d4; --muted:#7c8ba5; --border:#2a364d;
+  --accent:#818cf8; --accent-2:#38bdf8; --accent-soft:#252b4d;
+  --green:#4ade80; --green-soft:#173b28; --amber:#fbbf24; --amber-soft:#4a3516;
+  --shadow:0 3px 18px rgba(0,0,0,.25); --shadow-hover:0 12px 32px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;height:100vh;height:100dvh}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;
+  -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;
+  transition:background .2s,color .2s;
+}
+button,a{font-family:inherit;color:inherit;text-decoration:none}
+button{cursor:pointer;border:none;background:none;touch-action:manipulation}
+a{touch-action:manipulation}
+button:active,a:active{opacity:.8}
+
+/* 顶部 */
+header{
+  display:flex;align-items:center;gap:14px;padding:calc(env(safe-area-inset-top) + 16px) 28px 16px;
+  background:var(--surface);border-bottom:1px solid var(--border);
+}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{
+  width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#4f46e5,#06b6d4);
+  color:#fff;display:grid;place-items:center;font-weight:800;font-size:19px;
+  box-shadow:0 4px 14px rgba(79,70,229,.3);
+}
+.brand h1{font-size:18px;font-weight:700;line-height:1.25;letter-spacing:.2px}
+.brand small{display:block;font-size:11.5px;color:var(--muted);font-weight:500}
+.head-right{margin-left:auto;display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.device-pill{
+  display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;
+  padding:6px 12px;border-radius:20px;background:var(--green-soft);color:var(--green);
+  white-space:nowrap;
+}
+.device-pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.icon-btn{
+  width:38px;height:38px;border-radius:10px;border:1px solid var(--border);
+  background:var(--surface-2);font-size:17px;display:grid;place-items:center;
+}
+.icon-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* 主体 */
+main{max-width:1080px;margin:0 auto;padding:30px 28px calc(40px + env(safe-area-inset-bottom))}
+.intro{margin-bottom:24px}
+.intro h2{font-size:23px;font-weight:750;letter-spacing:-.3px;margin-bottom:4px}
+.intro p{color:var(--text-2);font-size:13.5px}
+.mode-switch{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.mode-switch button{
+  height:34px;padding:0 13px;border-radius:9px;font-size:12.5px;font-weight:650;
+  border:1px solid var(--border);background:var(--surface);color:var(--text-2);
+}
+.mode-switch button:hover{border-color:var(--accent)}
+.mode-switch button.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;
+  transition:transform .18s,box-shadow .18s,border-color .18s;position:relative;overflow:hidden;
+}
+.card:hover{transform:translateY(-3px);box-shadow:var(--shadow-hover);border-color:var(--accent)}
+.card::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--accent),var(--accent-2));opacity:.85;
+}
+.card.green::before{background:linear-gradient(90deg,#10b981,#0ea5e9)}
+.card.amber::before{background:linear-gradient(90deg,#f59e0b,#f97316)}
+.card-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.card-icon{
+  width:44px;height:44px;border-radius:12px;flex-shrink:0;display:grid;place-items:center;
+  background:var(--accent-soft);color:var(--accent);
+}
+.card.green .card-icon{background:var(--green-soft);color:var(--green)}
+.card.amber .card-icon{background:var(--amber-soft);color:var(--amber)}
+.card-icon svg{width:22px;height:22px}
+.card h3{font-size:16.5px;font-weight:750;line-height:1.35}
+.card .sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.card p.desc{font-size:13px;color:var(--text-2);line-height:1.65;flex:1;margin-bottom:16px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:15px}
+.tag{
+  font-size:10.5px;font-weight:650;padding:3px 8px;border-radius:6px;
+  background:var(--surface-3);color:var(--text-2);
+}
+.tag.hi{background:var(--accent-soft);color:var(--accent)}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:42px;padding:0 16px;border-radius:10px;font-size:13.5px;font-weight:700;
+  background:var(--accent);color:#fff;border:1px solid var(--accent);transition:filter .15s;
+}
+.btn:hover{filter:brightness(1.08)}
+.btn.green{background:var(--green);border-color:var(--green)}
+.btn.amber{background:var(--amber);border-color:var(--amber)}
+.btn .arrow{font-size:16px;line-height:1}
+
+/* TOEFL 双版本 */
+.ver-box{
+  background:var(--surface-2);border:1px solid var(--border);border-radius:11px;
+  padding:10px 12px;margin-bottom:14px;
+}
+.ver-box .ver-label{font-size:11.5px;color:var(--muted);margin-bottom:6px}
+.ver-box .ver-label b{color:var(--accent);font-weight:750}
+.ver-links{display:flex;gap:6px}
+.ver-links a{
+  flex:1;min-height:34px;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:8px;font-size:12px;font-weight:700;color:var(--text-2);
+  border:1px solid var(--border);background:var(--surface);
+}
+.ver-links a.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+
+/* 部署说明 */
+.foot{
+  margin-top:26px;padding:14px 16px;border-radius:12px;background:var(--surface);
+  border:1px dashed var(--border);font-size:12px;color:var(--muted);line-height:1.8;
+}
+.foot b{color:var(--text-2)}
+
+@media(max-width:900px){
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+  header{padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;gap:10px}
+  .brand h1{font-size:16px}
+  .brand small{display:none}
+  .logo{width:34px;height:34px;font-size:16px;border-radius:10px}
+  .device-pill{font-size:11px;padding:5px 9px}
+  .icon-btn{width:34px;height:34px}
+  main{padding:20px 14px calc(30px + env(safe-area-inset-bottom))}
+  .intro h2{font-size:20px}
+  .intro p{font-size:12.5px}
+  .mode-switch button{height:36px;font-size:12px}
+  .grid{grid-template-columns:1fr;gap:13px}
+  .card{padding:17px}
+  .btn{min-height:46px}
+  .ver-links a{min-height:40px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">W</div>
+    <div><h1>my tools</h1><small>个人常用工具 · 自动适配手机与电脑</small></div>
+  </div>
+  <div class="head-right">
+    <span class="device-pill" id="devicePill"><span class="dot"></span>检测中…</span>
+    <button class="icon-btn" id="themeBtn" title="切换深色/浅色">◐</button>
+  </div>
+</header>
+
+<main>
+  <div class="intro">
+    <h2>选择一个工具</h2>
+    <p id="deviceNote">正在识别当前设备，自动匹配 TOEFL 词汇学习版本…</p>
+    <div class="mode-switch" id="modeSwitch">
+      <button data-mode="auto" class="active">自动识别</button>
+      <button data-mode="mobile">按手机版</button>
+      <button data-mode="desktop">按电脑版</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- 资产成本估值 -->
+    <article class="card green">
+      <div class="card-top">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/><path d="M16 8h3v3"/></svg>
+        </div>
+        <div><h3>资产成本估值</h3><div class="sub">三账户 · 历史成本与实时估值</div></div>
+      </div>
+      <p class="desc">联网获取实时行情，自动按最新价与昨收重算浮盈、本日浮盈及扣除融资负债后的净值，支持汇率折算与自动刷新。</p>
+      <div class="tags"><span class="tag hi">联网行情</span><span class="tag">A股 / 港股 / 美股</span><span class="tag">盈亏核算</span></div>
+      <a class="btn green" href="资产成本估值-v3.html">打开工具 <span class="arrow">→</span></a>
+    </article>
+
+    <!-- TOEFL 词汇学习（自动分流） -->
+    <article class="card">
+      <div class="card-top">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg>
+        </div>
+        <div><h3>TOEFL 词汇通</h3><div class="sub">7165 词 · 英汉双解 · 词根词缀</div></div>
+      </div>
+      <p class="desc">托福核心词汇学习：音标、中文解释、英文释义、双语例句、词根词缀与词形变化，内置收藏、进度记录与复习模式。</p>
+      <div class="tags"><span class="tag hi">双版本自动匹配</span><span class="tag">离线可用</span><span class="tag">复习模式</span></div>
+      <div class="ver-box">
+        <div class="ver-label">当前推荐：<b id="verName">检测中…</b></div>
+        <div class="ver-links">
+          <a id="linkPhone" href="TOEFL词汇学习-phone.html" data-ver="phone">iPhone 手机版</a>
+          <a id="linkWeb" href="TOEFL词汇学习-web.html" data-ver="web">电脑网页版</a>
+        </div>
+      </div>
+      <a class="btn" id="toeflMain" href="TOEFL词汇学习-web.html">开始学习 <span class="arrow">→</span></a>
+    </article>
+
+    <!-- 纳斯达克交易时段 -->
+    <article class="card amber">
+      <div class="card-top">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M12 2v2M22 12h-2M4 12H2"/></svg>
+        </div>
+        <div><h3>纳斯达克交易时段</h3><div class="sub">北京时间 · 23×5 交易机制</div></div>
+      </div>
+      <p class="desc">以北京时间实时查看纳斯达克当前市场状态、24 小时时段图与冬夏令时对照表，已纳入 2026 年 12 月起生效的夜盘机制。</p>
+      <div class="tags"><span class="tag hi">实时状态</span><span class="tag">冬 / 夏令时</span><span class="tag">时段对照</span></div>
+      <a class="btn amber" href="纳斯达克交易时段.html">打开工具 <span class="arrow">→</span></a>
+    </article>
+  </div>
+
+  <div class="foot">
+    <b>GitHub Pages 部署：</b>将 <code>index.html</code> 与上述 4 个 HTML 文件放在同一目录，一并推送到GitHub仓库根目录并在 Settings → Pages 启用即可。
+    首页会自动检测设备：手机（≤820px 或 iPhone/Android）默认进入 <b>TOEFL 手机版</b>，电脑默认进入 <b>TOEFL 网页版</b>；也可在上方手动切换偏好。
+  </div>
+</main>
+
+<script>
+(function(){
+  'use strict';
+  const KEY = 'toolbox_device_mode_v1';
+  let savedMode = 'auto';
+  try { const v = localStorage.getItem(KEY); if (['auto','mobile','desktop'].includes(v)) savedMode = v; } catch(e) {}
+  let mode = savedMode;
+
+  const $ = id => document.getElementById(id);
+  const PHONE = 'TOEFL词汇学习-phone.html';
+  const WEB = 'TOEFL词汇学习-web.html';
+
+  function detectDevice(){
+    const ua = navigator.userAgent || '';
+    const mobileUA = /iPhone|iPod|Android.*Mobile|Mobile Safari|Windows Phone/i.test(ua);
+    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    const narrow = window.innerWidth <= 820;
+    return (mobileUA || (coarse && narrow) || narrow) ? 'mobile' : 'desktop';
+  }
+  function isPhoneDevice(){
+    return mode === 'auto' ? detectDevice() === 'mobile' : mode === 'mobile';
+  }
+  function apply(){
+    const phone = isPhoneDevice();
+    const auto = detectDevice() === 'mobile';
+    const label = phone ? 'iPhone 手机版' : '电脑网页版';
+    $('toeflMain').href = phone ? PHONE : WEB;
+    $('verName').textContent = label + (mode === 'auto' ? '（自动识别）' : '（手动选择）');
+    $('linkPhone').classList.toggle('active', phone);
+    $('linkWeb').classList.toggle('active', !phone);
+    $('devicePill').innerHTML = '<span class="dot"></span>' +
+      (auto ? (phone ? '手机 · 已匹配手机版' : '电脑 · 已匹配网页版')
+            : (phone ? '手动：手机版' : '手动：电脑版'));
+    $('deviceNote').textContent = mode === 'auto'
+      ? (auto ? '检测到手机设备，点击「TOEFL 词汇通」将自动打开 iPhone 手机版。'
+              : '检测到电脑设备，点击「TOEFL 词汇通」将自动打开电脑网页版。')
+      : ('已手动固定为' + label + '，点击「TOEFL 词汇通」将打开对应版本。');
+    document.querySelectorAll('#modeSwitch button').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  }
+
+  document.querySelectorAll('#modeSwitch button').forEach(b => b.addEventListener('click', () => {
+    mode = b.dataset.mode;
+    try { localStorage.setItem(KEY, mode); } catch(e) {}
+    apply();
+  }));
+  $('linkPhone').addEventListener('click', () => {
+    mode = 'mobile'; try { localStorage.setItem(KEY, mode); } catch(e) {}
+  });
+  $('linkWeb').addEventListener('click', () => {
+    mode = 'desktop'; try { localStorage.setItem(KEY, mode); } catch(e) {}
+  });
+
+  let theme = 'light';
+  try { theme = localStorage.getItem('toolbox_theme_v1') || 'light'; } catch(e) {}
+  function setTheme(t){
+    theme = t; document.documentElement.dataset.theme = t;
+    $('themeBtn').textContent = t === 'dark' ? '◑' : '◐';
+    const m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.content = t === 'dark' ? '#0f1420' : '#f5f6fa';
+    try { localStorage.setItem('toolbox_theme_v1', t); } catch(e) {}
+  }
+  setTheme(theme);
+  $('themeBtn').addEventListener('click', () => setTheme(theme === 'dark' ? 'light' : 'dark'));
+
+  window.addEventListener('resize', apply);
+  window.addEventListener('orientationchange', () => setTimeout(apply, 250));
+  apply();
+})();
+</script>
+</body>
+</html>
